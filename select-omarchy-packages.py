@@ -33,7 +33,7 @@ ALARM_DESKTOP = {"ffmpeg"}
 OVERLAY = {"omarchy", "omarchy-settings", "omarchy-mac", "omarchy-aurora"}
 
 
-def pacman_repo_packages(repo: str) -> set[str]:
+def pacman_repo_info(repo: str) -> tuple[set[str], dict[str, str]]:
     proc = subprocess.run(
         ["pacman", "-Slq", repo],
         check=False,
@@ -41,17 +41,52 @@ def pacman_repo_packages(repo: str) -> set[str]:
         text=True,
     )
     if proc.returncode != 0:
-        return set()
-    return {line.strip() for line in proc.stdout.splitlines() if line.strip()}
+        return set(), {}
+    pkgs = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+    if not pkgs:
+        return set(), {}
+
+    info = subprocess.run(
+        ["pacman", "-Si", *[f"{repo}/{p}" for p in pkgs]],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    provides_map: dict[str, set[str]] = {}
+    cur = None
+    if info.returncode == 0:
+        for line in info.stdout.splitlines():
+            if line.startswith("Name            :"):
+                cur = line.split(":", 1)[1].strip()
+            elif line.startswith("Provides        :") and cur:
+                vals = line.split(":", 1)[1].strip()
+                if vals != "None":
+                    for item in vals.split():
+                        base = item.split("=")[0]
+                        if base != cur and ".so" not in base:
+                            provides_map.setdefault(base, set()).add(cur)
+
+    # Keep only unambiguous 1-to-1 provides (e.g., alsa-utils -> alsa-utils-aurora).
+    providers = {
+        k: next(iter(v)) for k, v in provides_map.items() if len(v) == 1
+    }
+    return set(pkgs), providers
 
 
-def resolve_targets(names: list[str], aurora_pkgs: set[str]) -> list[str]:
+def resolve_targets(
+    names: list[str], aurora_pkgs: set[str], aurora_providers: dict[str, str]
+) -> list[str]:
     result: list[str] = []
     for raw in names:
         original = raw.strip()
         if not original or original.startswith("#") or original in EXCLUDED_BOOT:
             continue
-        name = ALIASES.get(original, original)
+        if original in ALIASES:
+            name = ALIASES[original]
+        elif original in aurora_pkgs:
+            name = original
+        else:
+            name = aurora_providers.get(original, original)
         if name in aurora_pkgs:
             target = f"aurora/{name}"
         elif name in ALARM_DESKTOP:
@@ -85,8 +120,8 @@ def main() -> int:
         raw_names = sys.stdin.read().splitlines()
 
     raw_names.extend(sorted(ALARM_DESKTOP))
-    aurora_pkgs = pacman_repo_packages("aurora")
-    targets = resolve_targets(raw_names, aurora_pkgs)
+    aurora_pkgs, aurora_providers = pacman_repo_info("aurora")
+    targets = resolve_targets(raw_names, aurora_pkgs, aurora_providers)
 
     if args.verify_available:
         missing = [
