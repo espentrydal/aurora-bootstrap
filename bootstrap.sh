@@ -15,7 +15,7 @@ ONLY_OMARCHY=0
 KEEP_BOOTLOADER=0
 TAKEOVER_BOOTLOADER=0
 DRY_RUN=0
-TOUCHID_TIMEOUT=10
+TOUCHID_TIMEOUT=20
 DOTFILES_REPO=""
 ENABLE_SNAPPER_SYNC=1
 
@@ -37,7 +37,7 @@ Options:
                              limine-snapper-sync.service (default for full install).
   --no-snapper-sync          Do not enable limine-snapper-sync.service during takeover.
   --touchid-timeout SECONDS  Set pam_fprintd.so timeout in /etc/pam.d/sudo and
-                             /etc/pam.d/polkit-1 (default: 10; 0 skips PAM edits).
+                             /etc/pam.d/polkit-1 (default: 20; 0 skips PAM edits).
   --dotfiles-repo OWNER/REPO Private or public chezmoi dotfiles repository to apply
                              in full mode (e.g. espentrydal/dotfiles).
   --dry-run                  Print planned actions without modifying the system.

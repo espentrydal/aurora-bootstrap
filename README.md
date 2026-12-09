@@ -8,7 +8,7 @@ Bootstrap scripts for installing **Omarchy Aurora** (`aurora-silicon/omarchy-aur
 2. Adds `[omarchy-aurora]` and `[omarchy]` repositories to `/etc/pacman.conf` below `[aurora]` so Aurora's kernel, Mesa, and hardware providers always take precedence.
 3. Removes the Plymouth Arch watermark and pins `NoExtract` in `/etc/pacman.conf`.
 4. Installs `omarchy-aurora`, `omarchy`, `omarchy-mac`, `omarchy-settings`, and the `aarch64-apple` Omarchy desktop package set via `select-omarchy-packages.py` (excluding `omarchy-first-boot` and `omarchy-apple-boot`, and preserving Aurora hardware packages).
-5. Configures `pam_fprintd.so timeout=10` in `/etc/pam.d/sudo` and `/etc/pam.d/polkit-1` (keeping Aurora's default automatic password fallback over SSH and when the laptop lid is closed).
+5. Configures `pam_fprintd.so timeout=20` in `/etc/pam.d/sudo` and `/etc/pam.d/polkit-1` (keeping Aurora's default automatic password fallback over SSH and when the laptop lid is closed).
 6. In full fresh-install mode: switches to Limine UKIs with Btrfs Snapper boot entries (`/usr/lib/omarchy-aurora/boot takeover` + `limine-snapper-sync.service`), installs core CLI tools, enables `tailscaled`, and applies your `--dotfiles-repo` via `chezmoi`.
 
 ## Usage

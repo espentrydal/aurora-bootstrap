@@ -102,10 +102,10 @@ else
   warn "Omarchy not installed yet (/usr/share/omarchy missing)"
 fi
 
-if grep -Eq 'pam_fprintd\.so.*timeout=10' /etc/pam.d/sudo 2>/dev/null; then
-  ok "Touch ID sudo timeout=10 configured"
+if grep -Eq 'pam_fprintd\.so.*timeout=20' /etc/pam.d/sudo 2>/dev/null; then
+  ok "Touch ID sudo timeout=20 configured"
 else
-  warn "Touch ID sudo timeout=10 not set in /etc/pam.d/sudo"
+  warn "Touch ID sudo timeout=20 not set in /etc/pam.d/sudo"
 fi
 
 if [[ ! -e /usr/share/plymouth/themes/spinner/watermark.png ]]; then
