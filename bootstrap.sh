@@ -268,9 +268,9 @@ install_omarchy_aurora() {
   log "Applying Omarchy system configuration and enabling desktop services (bootloader untouched)"
   run sudo env OMARCHY_PATH=/usr/share/omarchy omarchy-apply-system --defer-provisioning --first-install
   run sudo systemctl disable omarchy-provision-hardware.service || true
-  if [[ ! -f /etc/greetd/config.toml ]]; then
-    run sudo omarchy-system-login --reset
-  fi
+  # On an encrypted Aurora install (GRUB or Limine), LUKS is the boot unlock prompt;
+  # configure greetd autologin for the active user so boot asks for the password once.
+  run sudo omarchy-system-login "$USER" --autologin
   run sudo systemctl enable \
     greetd.service \
     omarchy-aurora-keyring.service \
