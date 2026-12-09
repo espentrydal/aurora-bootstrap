@@ -232,8 +232,10 @@ configure_plymouth_splash() {
 install_omarchy_aurora() {
   log "Installing core Omarchy Aurora packages"
   run sudo pacman -Syu --needed omarchy-aurora/omarchy-settings
-  # Pin maplemono-nf-cn-basic to avoid conflicting maplemono-nf-cn font providers.
+  # Pin aurora/iwd-aurora (so omarchy-mac does not pull stock extra/iwd) and
+  # maplemono-nf-cn-basic (avoids conflicting maplemono-nf-cn font providers).
   run sudo pacman -S --needed \
+    aurora/iwd-aurora \
     omarchy-aurora/omarchy \
     omarchy-aurora/omarchy-mac \
     omarchy-aurora/omarchy-aurora \
@@ -278,6 +280,26 @@ install_omarchy_aurora() {
   if [[ -x /usr/lib/omarchy-aurora/finalize-owners ]] || (( DRY_RUN )); then
     run sudo /usr/lib/omarchy-aurora/finalize-owners
   fi
+
+  unpin_legacy_wifi_interfaces
+}
+
+unpin_legacy_wifi_interfaces() {
+  # omarchy-mac switches NetworkManager to iwd, which keeps the kernel interface
+  # name wlan0 instead of wld0. Clear stale wld0 interface pins on existing
+  # Wi-Fi profiles so iwd does not wedge brcmfmac on first boot (omarchy-aurora#18).
+  if ! command -v nmcli >/dev/null 2>&1; then
+    return 0
+  fi
+  local name iface
+  while IFS=: read -r name _; do
+    [[ -n "$name" ]] || continue
+    iface="$(nmcli -g connection.interface-name connection show "$name" 2>/dev/null || true)"
+    if [[ "$iface" == "wld0" ]]; then
+      log "Clearing legacy wld0 interface pin on Wi-Fi profile: $name"
+      run sudo nmcli connection modify "$name" connection.interface-name ""
+    fi
+  done < <(nmcli -t -f NAME,TYPE connection show 2>/dev/null | grep ':802-11-wireless$' || true)
 }
 
 configure_touchid_timeout() {
