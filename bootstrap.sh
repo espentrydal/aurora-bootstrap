@@ -215,12 +215,16 @@ conf.write_text(text, encoding="utf-8")
 PY
 }
 
-configure_plymouth_splash() {
-  log "Removing Arch watermark from Plymouth splash (keeping Aurora logo only)"
-  local rel_wm="${PLYMOUTH_WATERMARK#/}"
-  if ! grep -q "^NoExtract.*${rel_wm}" /etc/pacman.conf; then
-    run sudo sed -i "/^\[options\]/a NoExtract = ${rel_wm}" /etc/pacman.conf
+configure_plymouth_and_pacman_hook() {
+  log "Installing persistent pre-refresh-pacman hook (Plymouth NoExtract + retired [aur] cleanup)"
+  local hook_src="${SCRIPT_DIR}/aurora-pacman-conf.sh"
+  local hook_dst="${HOME}/.config/omarchy/hooks/pre-refresh-pacman.d/aurora-pacman-conf.sh"
+  if [[ ! -f "$hook_src" ]]; then
+    echo "ERROR: missing helper script $hook_src" >&2
+    exit 1
   fi
+  run install -Dm755 "$hook_src" "$hook_dst"
+  run "$hook_dst"
   if [[ -e "$PLYMOUTH_WATERMARK" ]]; then
     run sudo rm -f "$PLYMOUTH_WATERMARK"
     run sudo mkinitcpio -P
@@ -392,8 +396,8 @@ main() {
   require_aurora_alarm
   trust_omarchy_key
   configure_pacman_repos
-  configure_plymouth_splash
   install_omarchy_aurora
+  configure_plymouth_and_pacman_hook
   configure_touchid_timeout
   takeover_bootloader
   install_cli_and_dotfiles
